@@ -111,6 +111,7 @@
   }
   function validateTimeseries(input) {
     if (!input || typeof input !== 'object') throw new InputError('Expected a signal object.');
+    if (input.orientation && input.orientation !== 'channels_first') throw new InputError('Signal schema requires channels_first values; declare array layout before import.', ['layout']);
     const values = input.values;
     if (!Array.isArray(values) || !values.length || !values.every(sequence)) throw new InputError('Expected a channel-first numeric matrix.');
     const channels = input.channels;
@@ -144,7 +145,7 @@
     return {
       ...input, type, channels: channels.slice(), channel_types, channel_units,
       values: values.map((arr, c) => Float64Array.from(arr, (v, i) => numeric(v, `channel ${channels[c]}, sample ${i + 1}`))),
-      fs: tm.fs, units: new Set(channel_units).size === 1 ? channel_units[0] : 'per channel',
+      fs: input.fs === null && meta.regular_sampling === false ? null : tm.fs, units: new Set(channel_units).size === 1 ? channel_units[0] : 'per channel',
       orientation: 'channels_first', timestamps: tm.timestamps, events, meta,
       synthetic: input.synthetic === true
     };
@@ -212,14 +213,14 @@
     if (!width || matrix.some(row => row.length !== width)) throw new InputError('JSON matrix rows have different lengths.');
     const values = layout === 'channels_first' ? matrix : Array.from({ length: width }, (_, c) => matrix.map(row => row[c]));
     const channels = input.channels || input.channel_names || options.channels;
-    const sourceFs = input.fs ?? input.sfreq ?? input.sampling_rate;
+    const sourceFs = own(input, 'fs') ? input.fs : input.sfreq ?? input.sampling_rate;
     if (sourceFs !== undefined && options.fs !== undefined && Math.abs(Number(sourceFs) - Number(options.fs)) > 1e-8) {
       throw new InputError('Sampling-rate override conflicts with self-described JSON.', ['fs']);
     }
     let times = input.timestamps || input.time_s || null;
     if (times) times = seconds(times, input.time_s ? 's' : input.time_unit || options.time_unit || (String(input.schema || input.format || '').startsWith('neuroscope') ? 's' : undefined));
     return validateTimeseries({ ...input, source: input.source || filename, detail: 'Local JSON · validated signal schema', type: input.type || input.modality || options.modality,
-      fs: sourceFs ?? options.fs, values, channels, units: input.units || options.units,
+      fs: sourceFs === undefined ? options.fs : sourceFs, orientation: 'channels_first', values, channels, units: input.units || options.units,
       channel_units: input.channel_units || options.channel_units, channel_types: input.channel_types || options.channel_types,
       timestamps: times, meta: { ...(input.meta || input.metadata), format: 'JSON', reader: 'NeuroScope strict JSON reader', source_orientation: layout, unit_policy: 'numeric values preserved in declared units' } });
   }
@@ -280,6 +281,8 @@
   function parseLiveHeader(message, prior = {}) {
     const next = { ...prior };
     for (const key of ['fs', 'channels', 'units', 'channel_units', 'channel_types', 'modality', 'timestamp_unit', 'synthetic', 'time_source', 'reference', 'source', 'clock', 'timing', 'schema', 'orientation', 'source_id', 'board_id', 'preset', 'source_rows', 'channel_type_candidates', 'unit_source', 'excluded_auxiliary_fields', 'irregular', 'marker_stream']) if (own(message, key)) next[key] = message[key];
+    if (next.schema && next.schema !== 'neuroscope.stream/1') throw new InputError('Unsupported live schema; use neuroscope.stream/1.');
+    if (next.orientation && next.orientation !== 'samples_first') throw new InputError('Live bridge rows must be samples_first.');
     return next;
   }
   function liveFrame(message, header) {
