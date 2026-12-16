@@ -1,0 +1,22 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.env
+.env.*
+!.env.example
+node_modules/
+*.egg-info/
+build/
+dist/
+artifacts/
+uploads/
+recordings/
+*.xdf
+*.fif
+*.set
+*.fdt
+*.nwb
+*.snirf
+# Only generated synthetic fixtures belong in Git.
+!examples/**
