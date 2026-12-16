@@ -1,0 +1,2 @@
+# Install the local application plus scientific readers from pyproject.toml.
+-e .[scientific,live,test]
