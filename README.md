@@ -5,7 +5,7 @@
 NeuroScope combines a browser interface with an optional local scientific reader service. The browser preserves a recording's measurement context; the service uses established libraries for complex scientific formats. Original data are not whitened, filtered, resampled or re-referenced during import.
 
 - **Source:** https://github.com/Joshua-K-Johnson/neuroscope-studio
-- **Interface:** GitHub Pages can serve the static client. See [deployment instructions](DEPLOY.md).
+- **Live interface:** https://joshua-k-johnson.github.io/neuroscope-studio/ — see [deployment instructions](DEPLOY.md).
 - **Status:** research preview 0.2. Reader adapters and fixture tests are not a guarantee of every vendor variant or a validated clinical pipeline.
 
 ## Run locally with scientific readers
